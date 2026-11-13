@@ -22,7 +22,9 @@ def herc(mode):
         el = re.findall(r'"?(\w+)"?', str(d.get('Element', '')).replace('Ele_', ''))
         out[d['Id']] = {'Name': d.get('Name'), 'Level': d.get('Lv', 1), 'Hp': d.get('Hp', 1), 'Exp': d.get('Exp', 0), 'JExp': d.get('JExp', 0),
             'Atk': ('-' if mode == 'pre-re' else '/').join(atk) if atk else None, 'Def': d.get('Def', 0), 'Mdef': d.get('Mdef', 0), **{k: st.get(k, 0) for k in ('Str', 'Agi', 'Vit', 'Int', 'Dex', 'Luk')},
-            'Size': strip_prefix(d.get('Size', 'Size_Medium')), 'Race': strip_prefix(d.get('Race', 'RC_Formless')), 'Element': ' '.join(el), 'Speed': d.get('MoveSpeed')}
+            'Size': strip_prefix(d.get('Size', 'Size_Medium')), 'Race': strip_prefix(d.get('Race', 'RC_Formless')), 'Element': ' '.join(el), 'Speed': d.get('MoveSpeed'),
+            'Boss': bool((d.get('Mode') or {}).get('Boss') or d.get('MvpExp')) if isinstance(d.get('Mode', {}), dict) else bool(d.get('MvpExp')), 'Mvp': bool(d.get('MvpExp') or d.get('MvpDrops')),
+            'Drops': {k: v for k, v in d['Drops'].items()} if isinstance(d.get('Drops'), dict) else {}, 'MvpDrops': {k: v for k, v in d['MvpDrops'].items()} if isinstance(d.get('MvpDrops'), dict) else {}}
     return out
 
 def rath(mode):
@@ -32,7 +34,9 @@ def rath(mode):
         out[d['Id']] = {'Name': d.get('Name'), 'Level': d.get('Level', 1), 'Hp': d.get('Hp', 1), 'Exp': d.get('BaseExp', 0), 'JExp': d.get('JobExp', 0),
             'Atk': f"{a}{'-' if mode == 'pre-re' else '/'}{a2}" if a is not None and a2 is not None else (str(a) if a is not None else None), 'Def': d.get('Defense', 0), 'Mdef': d.get('MagicDefense', 0),
             **{k: d.get(k, 1) for k in ('Str', 'Agi', 'Vit', 'Int', 'Dex', 'Luk')}, 'Size': d.get('Size', 'Small'), 'Race': d.get('Race', 'Formless'),
-            'Element': f"{d.get('Element', 'Neutral')} {d.get('ElementLevel', 1)}".strip(), 'Speed': d.get('WalkSpeed')}
+            'Element': f"{d.get('Element', 'Neutral')} {d.get('ElementLevel', 1)}".strip(), 'Speed': d.get('WalkSpeed'),
+            'Boss': d.get('Class') == 'Boss' or bool(d.get('MvpExp')), 'Mvp': bool(d.get('MvpExp') or d.get('MvpDrops')),
+            'Drops': {x['Item']: x['Rate'] for x in d.get('Drops') or []}, 'MvpDrops': {x['Item']: x['Rate'] for x in d.get('MvpDrops') or []}}
     return out
 
 if __name__ == '__main__':
@@ -46,6 +50,7 @@ if __name__ == '__main__':
         print(f'\n===== Monster {i} =====')
         print_table({k: d.get(i) for k, d in data.items()}, FIELDS, 9)
         print('  Note: Atk is min-max in pre-re and ATK/MATK in renewal; the Atk disagreement across modes is expected.')
+        import baseline; baseline.print_verdict('mob', str(i))  # does uaRO differ from official? (docs/baseline.md)
     if len(ids) > 6: print(f'\n{len(ids) - 6} more IDs match this name; use an ID.')
     names = {v[i]['Name'] for v in data.values() for i in ids if i in v and v[i]['Name']}
     doc_hits(names, re.compile(r'[`(](?:%s)[`)]' % '|'.join(map(str, ids))))

@@ -74,5 +74,6 @@ if __name__ == '__main__':
         flags = [k for k, d in data.items() if i in d and d[i]['Quest'] == 'yes']
         if flags: print('\nQuest skill: learned through a quest, not skill points (platinum skills are flagged this way). Flagged in: ' + ', '.join(flags))
         print(f'\nConstant: {const}\nLearned by (Hercules pre-re skill tree): {", ".join(classes(const)) or "not in the tree (quest, script or status granted: say so, do not guess)"}')
+        import baseline; baseline.print_verdict('skill', str(i))  # does uaRO differ from official? (docs/baseline.md)
     names = {v[i]['Name'] for v in data.values() for i in ids if i in v and v[i]['Name']}
     doc_hits(names)

@@ -4,7 +4,10 @@ from pathlib import Path
 import yaml
 ROOT = os.environ.get('GAME_DATA', os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DOCS = os.environ.get('DOCS_DIR') or 'docs'
-PRECEDENCE = os.environ.get('PRECEDENCE', 'maintainer screenshot > newest patch note > wiki > Hercules pre-re > Hercules re > rAthena')
+# Two questions, two orders (docs/baseline.md). "What is official" ranks evidence for the comparison side; "what is uaRO" ranks evidence for the uaRO side.
+# The old single line (screenshot > patch note > wiki > Hercules pre-re > Hercules re > rAthena) mixed them; for uaRO's own value it still holds.
+PRECEDENCE = os.environ.get('PRECEDENCE', 'for uaRO: maintainer screenshot > newest patch note > author note > client info > uaRO wiki > Hercules baseline (pre-re; re for renewal-only content); '
+                                          'for official: client text > Hercules in the matching mode > rAthena in the matching mode, with RateMyServer and the iRO wiki as cross-checks (more sources agreeing wins, a split stays unconfirmed)')
 YAML_LOADER = getattr(yaml, 'CSafeLoader', yaml.SafeLoader)  # the C loader needs libyaml; fall back to pure Python
 
 def read_kv(path):

@@ -35,6 +35,16 @@ An agent starts cold, so it can't rely on this conversation:
 
 `notes/` is git-ignored and `bin/backup_collection.py` backs it up, so handoffs survive between sessions.
 
+## Baseline: official vs uaRO
+
+This repo decides what differs between official iRO and uaRO; the wiki lists only the result. Read `design/baseline.md` before changing the comparison, and use `bin/baseline.py` (or the verdict at the end of `compare_item/mob/skill.py`) for every "is this a uaRO change?" question.
+
+- Official = iRO as players know it: a pre-renewal thing is compared with its pre-renewal version, renewal-only content with its renewal version. uaRO is pre-renewal with renewal content added, on Hercules.
+- Order for official: client text, then Hercules in the matching mode, then rAthena, with RMS and the iRO wiki as cross-checks (most sources agreeing wins). Order for uaRO's own value: maintainer screenshot > newest patch note > author note > client info > the uaRO wiki's claim > the Hercules baseline. The first is the comparison side, the second the uaRO side; for uaRO's value the second wins.
+- Never report a verdict as fact without its status. `unconfirmed` (no uaRO-side evidence, including every Hercules/official gap) goes to the maintainer as a question. Record answers and screenshots with `baseline.py override ...` so the next run shows `confirmed`.
+- `data/uaro-claims.jsonl` is regenerated from the wiki (`bin/import_wiki_changes.py --wiki <docs folder>`); `data/uaro-overrides.jsonl` is hand-kept evidence and is committed. Don't edit the claims file.
+- Fetch RMS pages with `bin/fetch_rms_data.py`, not by hand. Add a new layer or field to `baseline.py`, with a test, rather than a parallel script.
+
 ## uaRO server rates
 
 The emulator databases hold base iRO rates; uaRO runs boosted ones (defined on the wiki, `docs/server-info.md`). Apply them before comparing a database value with the wiki or the loot sheet:
@@ -49,7 +59,7 @@ Check `docs/server-info.md` for changes before relying on these numbers. Say whi
 
 - Use the classic class names (Whitesmith, Creator, Professor, Clown, Star Gladiator).
 - Event content (event items, event quests) stays out of the loot sheet and `data/uaro-quests.json`.
-- Work on a branch and merge on approval; no PRs here. Commit as `Rhya`, with no Co-Authored-By line.
+- Work on a branch and merge on approval; no PRs here. Commit as `Rhya`, with no Co-Authored-By line (this repo's rule overrides a harness default that asks for one).
 - Don't push, deploy or merge in any of the repos unless asked.
 
 ## Sprite cleanup (bin/sprite_clean.py)
