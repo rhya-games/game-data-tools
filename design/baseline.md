@@ -50,9 +50,11 @@ Per field (and for the whole thing):
 | Field | Values | Meaning |
 |---|---|---|
 | `change` | `same`, `differs`, `unknown`, `added`, `removed` | uaRO against official |
-| `status` | `confirmed`, `unconfirmed`, `unknown` | `confirmed` only when uaRO-side evidence of authority client-info or higher backs it (an override). Anything inferred from Hercules or from the wiki's say-so is `unconfirmed`. No official data to compare: `unknown`. |
+| `status` | `confirmed`, `unconfirmed`, `unknown` | `confirmed` when uaRO-side evidence backs it: an override, or the uaRO wiki's own claim (the maintainer accepts the wiki at its word; the wiki is still the weakest authority). Anything inferred from Hercules alone, including every Hercules/official gap, is `unconfirmed`. No official data to compare: `unknown`. |
 | `confidence` | `high`, `medium`, `low` | how solid the official side is: `high` two or more counted sources agree and none disagree; `medium` one source, or a majority with dissent; `low` a tie settled by source order, or only a text claim |
 | sources | `agree`, `disagree` | the counted sources that hold the winning value, and those that hold another |
+
+A wiki claim is shown in its own section ("uaRO wiki states": lines added or dropped against the wiki's Original column) beside the official text from the client, RMS and the iRO wiki. It never replaces a database or RMS value: the official side of each field is still decided by those sources alone.
 
 A "same, unconfirmed" verdict is the default: uaRO is assumed to equal the Hercules baseline until evidence says otherwise.
 A "differs, unconfirmed" verdict from Hercules alone is the Hercules/official gap: report it to the maintainer, do not list it as fact.
@@ -68,7 +70,7 @@ A "differs, unconfirmed" verdict from Hercules alone is the Hercules/official ga
   overrides and claims.
 - Wiki claims: a line the wiki states outright (`Required Level 85`, `HP 12,500,000`, `Healing Staff (1625): 0.35%`) becomes an unconfirmed
   uaRO value for that field; the wiki's Original column is checked against the official values and a mismatch is reported. A claim with no
-  such line still marks the thing as "differs, unconfirmed, low": the wiki says it changed, the compared fields cannot show how.
+  such line marks the thing as "differs, confirmed, medium" (taken from the wiki): the compared fields cannot show how, so the verdict lists the lines the wiki states and the ones it dropped.
 
 ## Adding evidence
 

@@ -62,20 +62,22 @@ class Uaro(unittest.TestCase):
         a = {**weak, 'source': {'type': 'patch-note', 'ref': 'a', 'date': '2026-01-01'}}; b = {**weak, 'fields': {'Level': '95'}, 'source': {'type': 'patch-note', 'ref': 'b', 'date': '2026-06-01'}}
         self.assertEqual(row(run('item', {'herc re': {'Level': '100'}}, [a, b]), 'Level')['uaro'], '95')
 
-    def test_wiki_claim_value_is_unconfirmed(self):
+    def test_wiki_claim_value_is_accepted(self):
         c = {'kind': 'item', 'id': 1, 'ids': [1], 'name': 'Thing', 'original': 'Required Level 100', 'uaro': 'Required Level 85\nUnbreakable', 'page': 'item-changes.md', 'line': 9}
         v = run('item', {'herc re': {'Level': '100'}, 'rath re': {'Level': '100'}}, claims=[c])
-        r = row(v, 'Level'); self.assertEqual((r['change'], r['status']), ('differs', 'unconfirmed')); self.assertIn('wiki claim', r['basis'])
+        r = row(v, 'Level'); self.assertEqual((r['change'], r['status']), ('differs', 'confirmed')); self.assertIn('wiki claim', r['basis'])
+        self.assertEqual(r['official'], '100'); self.assertEqual(r['official_agree'], ['herc re', 'rath re'])   # the wiki value sits beside the databases, it does not replace them
 
     def test_wiki_original_that_disagrees_with_official_is_noted(self):
         c = {'kind': 'item', 'id': 1, 'ids': [1], 'name': 'Thing', 'original': 'Required Level 120', 'uaro': 'Required Level 85', 'page': 'p.md', 'line': 3}
         v = run('item', {'herc re': {'Level': '100'}, 'rath re': {'Level': '100'}}, claims=[c])
         self.assertTrue(any("Original says Level 120" in n for n in v['notes']))
 
-    def test_claim_without_a_structured_field_is_a_low_confidence_unconfirmed_change(self):
+    def test_claim_without_a_structured_field_is_taken_at_the_wikis_word(self):
         c = {'kind': 'item', 'id': 1, 'ids': [1], 'name': 'Thing', 'original': 'Auto Bolt works in both hands', 'uaro': 'Auto Bolt only in the main hand', 'page': 'p.md', 'line': 3}
         v = run('item', {'herc re': {'Level': '100'}}, claims=[c])
-        self.assertEqual((v['overall']['change'], v['overall']['status'], v['overall']['confidence']), ('differs', 'unconfirmed', 'low'))
+        self.assertEqual((v['overall']['change'], v['overall']['status'], v['overall']['confidence']), ('differs', 'confirmed', 'medium'))
+        self.assertEqual(v['parts'][0]['stated'], ['Auto Bolt only in the main hand']); self.assertEqual(v['parts'][0]['dropped'], ['Auto Bolt works in both hands'])
 
     def test_nothing_changed_and_no_evidence_is_same_but_unconfirmed(self):
         v = run('item', {'herc pre-re': {'Buy': '50'}, 'rath pre-re': {'Buy': '50'}})
@@ -105,11 +107,16 @@ class Drops(unittest.TestCase):
     def test_added_drop_is_a_difference(self):
         c = {'kind': 'mob', 'id': 1, 'ids': [1], 'name': 'M', 'original': '–', 'uaro': 'Hat (5481): 15%', 'page': 'monster-changes.md', 'line': 1}
         v = run('mob', {'herc pre-re': {'Level': '1', 'Drop:501': '5%'}, 'rath pre-re': {'Level': '1', 'Drop:501': '5%'}}, claims=[c])
-        r = row(v, 'Drop:5481'); self.assertEqual((r['change'], r['status']), ('differs', 'unconfirmed'))
+        r = row(v, 'Drop:5481'); self.assertEqual((r['change'], r['status']), ('differs', 'confirmed'))
 
     def test_claim_values_read_only_lines_that_state_a_value(self):
         self.assertEqual(baseline.claim_values('item', 'Required Level 85\nATK 200\nAt +7, ATK 5\nNo slots'), {'Level': '85', 'Atk': '200', 'Slots': '0'})
         self.assertEqual(baseline.claim_values('mob', 'HP 12,500,000'), {'Hp': '12500000'})
+
+    def test_hercules_gap_stays_unconfirmed_when_the_wiki_is_silent(self):
+        c = {'kind': 'item', 'id': 1, 'ids': [1], 'name': 'T', 'original': 'x', 'uaro': 'Required Level 85', 'page': 'p.md', 'line': 1}
+        v = run('item', {'herc pre-re': {'Atk': '30'}, 'rath pre-re': {'Atk': '20'}, 'rms pre-re': {'Atk': '20'}}, claims=[c])
+        self.assertEqual(row(v, 'Atk')['status'], 'unconfirmed')
 
 class Overrides(unittest.TestCase):
     def test_validation(self):
