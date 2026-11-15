@@ -152,7 +152,7 @@ def load_skill(key):
                     vals = v.split(',')[:int(rec['MaxLevel'])]; rec[f] = vals[0] if len(set(vals)) == 1 else ','.join(vals)
     name = next((v['Name'] for v in srcs.values() if v and v.get('Name')), None)
     const = next((v['Const'] for v in srcs.values() if v and v.get('Const')), None)
-    return {'id': str(i), 'name': f'{name} ({const})' if const else name, 'sources': srcs, 'extra': {'const': const}}
+    return {'id': str(i), 'name': f'{name} ({const})' if const else name, 'sources': srcs, 'extra': {'const': const, 'plain': name}}
 
 def _conf(dirpath):
     out = {}
@@ -301,7 +301,7 @@ def judge(kind, key, root=None):
     variant = t['extra'].get('client_variant')
     voters, context = voting(kind, era, srcs, variant) if era else ([], list(srcs))
     ov_fields, ov_change = best_overrides(kind, t['id'], root)
-    claims = claims_for(kind, t['id'], [t['name'], t['extra'].get('const')], root)
+    claims = claims_for(kind, t['id'], [t['name'], t['extra'].get('plain'), t['extra'].get('const')], root)
     for c in claims:   # a value the wiki states for uaRO counts as the weakest override (unconfirmed)
         for f, v in claim_values(kind, c['uaro'], c['original']).items(): ov_fields.setdefault(f, (v, {'source': {'type': 'wiki', 'ref': f"{c['page']}:{c['line']}"}}))
     base = 'herc' if kind == 'mechanic' else f'herc {ERA_MODE.get(era, "pre-re")}'
