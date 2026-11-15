@@ -88,6 +88,6 @@ official. Fields are the names in the table above (`Drop:<item id>` for monster 
   (`bin/fetch_rms_data.py`), not for the whole database; a missing page just means that source is silent.
 - RMS monster drops are not compared yet (RMS lists display names; the emulators list aegis names).
 - Mechanics have no official source beyond the emulators' own defaults.
-- Hercules and rAthena clones are snapshots (see `--coverage`); `setup.sh` refreshes them.
+- Hercules and rAthena clones are snapshots (see `--coverage`). `bin/check_sources.py` compares them with the remote tips at session start and `--update` refreshes them. The latest `stable` may be newer than the build uaRO runs; pin the Hercules clone if the maintainer learns the version.
 - The uaRO layer starts nearly empty: the wiki claims are the only uaRO data, and the maintainer's screenshots and patch-note extracts
   still have to be entered as overrides.

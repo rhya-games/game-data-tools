@@ -30,6 +30,7 @@ Nothing here contains game data. The databases are cloned and the pages are save
 | `bin/sprite_clean.py` | Clean viewlist sprites and item icons: restore the white the source stored as transparent, per-sprite exceptions in `data/sprite-fixes.json`; `--grid ID` shows a sprite with pixel coordinates, `--sheet IDS` a before/after sheet |
 | `bin/repo_changes.py` | Report what changed in uaro-docs, uaro-loot-sheet and this repo since the last baseline, the follow-ups each change implies, and ids with no picture (`--ack` moves the baseline) |
 | `bin/backup_collection.py` | Back up `images/` and `notes/` into a verified, timestamped archive (keeps the newest 10; `--also` copies elsewhere) |
+| `bin/check_sources.py` | Check the Hercules, rAthena and client item file clones against their remote tips (`--update` fast-forwards them and rebuilds the item index). Runs at session start via `.claude/settings.json` |
 | `bin/fetch_rms_data.py item\|mob\|skill <ids>` | Save RateMyServer item, monster and skill pages (pre-re and renewal) for the baseline; `--claims` fetches everything the wiki claims a change for |
 | `bin/import_wiki_changes.py --wiki <docs folder>` | Read the wiki's Changes pages into `data/uaro-claims.jsonl` (what the wiki says uaRO changed) |
 | `bin/quests.py <id or title>` | Look up a quest: client text, kill targets, NPCs, the items it asks for and gives (`--item`, `--mob`, `--stats`) |

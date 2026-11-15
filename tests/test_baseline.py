@@ -156,4 +156,11 @@ class Claims(unittest.TestCase):
         self.assertEqual([(x['name'], x['ids'], x['line']) for x in c], [('Alca Bringer', [1191], 5), ('Elven Bow', [1746, 35656], 6)])
         self.assertEqual(c[0]['uaro'], 'Required Level 85\nUnbreakable')
 
+class Sources(unittest.TestCase):
+    def test_a_folder_that_is_not_a_clone_reports_nothing(self):
+        import check_sources
+        old, check_sources.ROOT = check_sources.ROOT, tempfile.mkdtemp()
+        try: self.assertEqual(check_sources.local('hercules'), (None, None))
+        finally: check_sources.ROOT = old
+
 if __name__ == '__main__': unittest.main()

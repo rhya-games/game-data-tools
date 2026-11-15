@@ -1,0 +1,11 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "GAME_DATA=\"$CLAUDE_PROJECT_DIR\" python3 \"$CLAUDE_PROJECT_DIR/bin/check_sources.py\" || true", "timeout": 60 }
+        ]
+      }
+    ]
+  }
+}
