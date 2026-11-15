@@ -2,8 +2,8 @@
 """Read the uaRO wiki's Changes pages into data/uaro-claims.jsonl: what the wiki currently CLAIMS uaRO changed (the lowest-authority uaRO layer).
   import_wiki_changes.py --wiki <docs folder> [--dry-run]
 Pages: item-changes.md (kind item), monster-changes.md (kind mob), class-changes.md (kind skill-or-mechanic, no ids: matched by name).
-One line per table row: {kind, id (first id, or null), ids, name, section, original, uaro, page, line, wiki_commit}. Free text, kept verbatim
-(markup trimmed; `original` is empty when the page has no Original column, "(was X)" stays in the uaRO text): the wiki has no structured values, so baseline.py uses a claim only as "the wiki says this differs", never as a value.
+One line per table row: {kind, id (first id, or null), ids, name, section, uaro, page, line, wiki_commit}. Free text, kept verbatim
+(markup trimmed; the Original column is not read: it is the wiki's own idea of official, and the official side comes from the databases, RMS and the client; "(was X)" stays in the uaRO text): the wiki has no structured values, so baseline.py uses a claim only as "the wiki says this differs", never as a value.
 Rewrites the whole file; the claims file is regenerated from the wiki, so edit the wiki or data/uaro-overrides.jsonl, not this file."""
 import argparse, json, os, re, subprocess, sys
 from pathlib import Path
@@ -37,11 +37,11 @@ def parse(page, kind, text):
     for n, section, head, cells in rows(text):
         if len(cells) != len(head): continue
         h = [x.lower() for x in head]
-        if 'uaro changes' not in h: continue   # the Original column is optional (the wiki is dropping it)
+        if 'uaro changes' not in h: continue
         idc = next((i for i, x in enumerate(h) if x in ('item id', 'id')), None)
         ids = [int(x) for x in re.findall(r'(?<![\d\[])\d{3,6}(?![\d%])', re.sub(r'\[\d\]', '', cells[idc]))] if idc is not None else []
         out.append({'kind': kind, 'id': ids[0] if ids else None, 'ids': ids, 'name': clean(cells[0]).split('\n')[0], 'section': section,
-                    'original': clean(cells[h.index('original')]) if 'original' in h else '', 'uaro': clean(cells[h.index('uaro changes')]), 'page': page, 'line': n})
+                    'uaro': clean(cells[h.index('uaro changes')]), 'page': page, 'line': n})
     return out
 
 def main():

@@ -54,7 +54,7 @@ Per field (and for the whole thing):
 | `confidence` | `high`, `medium`, `low` | how solid the official side is: `high` two or more counted sources agree and none disagree; `medium` one source, or a majority with dissent; `low` a tie settled by source order, or only a text claim |
 | sources | `agree`, `disagree` | the counted sources that hold the winning value, and those that hold another |
 
-A wiki claim is shown in its own section ("uaRO wiki states": lines added or dropped against the wiki's Original column) beside the official text from the client, RMS and the iRO wiki. It never replaces a database or RMS value: the official side of each field is still decided by those sources alone.
+A wiki claim is shown in its own section ("uaRO wiki states": the row's lines, as written) beside the official text from the client, RMS and the iRO wiki. It never replaces a database or RMS value: the official side of each field is still decided by those sources alone.
 
 A "same, unconfirmed" verdict is the default: uaRO is assumed to equal the Hercules baseline until evidence says otherwise.
 A "differs, unconfirmed" verdict from Hercules alone is the Hercules/official gap: report it to the maintainer, do not list it as fact.
@@ -69,8 +69,8 @@ A "differs, unconfirmed" verdict from Hercules alone is the Hercules/official ga
 - Mechanics: battle config options (`conf/battle`), both emulators; nothing official exists for these, so the uaRO side comes from
   overrides and claims.
 - Wiki claims: a line the wiki states outright (`Required Level 85`, `HP 12,500,000`, `Healing Staff (1625): 0.35%`) becomes an unconfirmed
-  uaRO value for that field; the wiki's Original column is checked against the official values and a mismatch is reported. A claim with no
-  such line marks the thing as "differs, confirmed, medium" (taken from the wiki): the compared fields cannot show how, so the verdict lists the lines the wiki states and the ones it dropped.
+  uaRO value for that field; the wiki's Original column is not read at all (the wiki is dropping it, and it was the wiki's own idea of official). A claim with no
+  such line marks the thing as "differs, confirmed, medium" (taken from the wiki): the compared fields cannot show how, so the verdict lists the lines the wiki states.
 
 ## Adding evidence
 
