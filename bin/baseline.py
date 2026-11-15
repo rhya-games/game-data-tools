@@ -18,7 +18,7 @@ import common
 from common import ROOT
 
 AUTH = {'screenshot': 5, 'patch-note': 4, 'author-note': 3, 'client': 2, 'wiki': 1}   # uaRO-side evidence, strongest first; wiki = the uaRO wiki's own claim
-CONFIRMING = 2                                                                        # an override of this authority or higher makes a verdict "confirmed"
+CONFIRMING = 1                                                                        # evidence of this authority or higher makes a verdict "confirmed"; the maintainer accepts the uaRO wiki's claims at their word (every type counts)
 PRIORITY = ['client', 'herc', 'rath', 'rms', 'irowiki']                               # tie-break order among official evidence
 FIELDS = {'item': ['Buy', 'Sell', 'Weight', 'Atk', 'Def', 'Slots', 'Level'],
           'mob': ['Level', 'Hp', 'Exp', 'JExp', 'Atk', 'Def', 'Mdef', 'Str', 'Agi', 'Vit', 'Int', 'Dex', 'Luk', 'Size', 'Race', 'Element', 'Speed'],
@@ -79,7 +79,8 @@ def load_item(key):
         r = rms.load('item', m, iid) if iid else None
         srcs[f'rms {m}'] = ci.norm(r, emulator=False) if r else None
     name = next((v['Name'] for k, v in srcs.items() if v and v.get('Name') and k.startswith(('client', 'irowiki'))), None) or next((v['Name'] for v in srcs.values() if v and v.get('Name')), None)
-    return {'id': iid, 'name': name, 'sources': srcs, 'extra': {'client_variant': common.client_file_info(ROOT)['index'].get('variant')}}
+    text = {'client (' + common.client_label(ROOT) + ')': ' '.join(cl[1]) if cl else None, 'irowiki': ir[1] if ir else None}
+    return {'id': iid, 'name': name, 'sources': srcs, 'extra': {'client_variant': common.client_file_info(ROOT)['index'].get('variant'), 'text': text}}
 
 @functools.lru_cache(maxsize=None)
 def _mobs():
@@ -249,6 +250,17 @@ def claim_skill_ids(root=None):
             if sq(v.get('Name') or '') in names or sq(v.get('Const') or '') in names: ids.add(i)
     return sorted(ids)
 
+def _line_key(l): return re.sub(r'[^a-z0-9%+.]', '', l.lower())
+
+def claim_parts(c):
+    """The wiki's own words, split by line: what uaRO states that the Original column does not have ('stated'), what the Original had that uaRO no longer lists
+    ('dropped'), and how many lines are the same. Taken at the wiki's word; kept apart from the database layers, never merged into their values."""
+    orig = [l for l in c['original'].split('\n') if l.strip() and l.strip() != '–']
+    new = [l for l in c['uaro'].split('\n') if l.strip()]
+    ok, nk = {_line_key(l) for l in orig}, {_line_key(l) for l in new}
+    return {'page': c['page'], 'line': c['line'], 'stated': [l for l in new if _line_key(l) not in ok], 'dropped': [l for l in orig if _line_key(l) not in nk],
+            'unchanged': sum(1 for l in new if _line_key(l) in ok)}
+
 # ---------------------------------------------------------------- judging
 
 def era_of(kind, sources):
@@ -328,6 +340,11 @@ def judge(kind, key, root=None):
     if kind == 'mechanic': notes.append('Mechanics: both emulators ship their own defaults; neither is an iRO source. Use overrides/claims (screenshots, patch notes) for the uaRO side.')
     if kind == 'mob' and extra: notes.append('Drop rows are official drop rates with the uaRO server multipliers applied (item x5 capped at 100%, MvP drop x3, cards x5, MvP and mini-boss cards x1), the way the wiki states them. RateMyServer drops are not compared yet.')
     if kind == 'item' and not srcs.get('client'): notes.append('No client text for this id (index/iteminfo.jsonl).')
+    text = {k: v for k, v in (t['extra'].get('text') or {}).items() if v}
+    for label, rec in srcs.items():
+        if rec and label.startswith('rms'):
+            if rec.get('Description'): text[label] = rec['Description']
+            if rec.get('iRO'): text.setdefault('rms iRO text', rec['iRO'])
     # overall
     diffs = [r for r in rows if r['change'] == 'differs']
     overall = {'change': 'unknown', 'status': 'unknown', 'confidence': 'low', 'reason': ''}
@@ -343,7 +360,8 @@ def judge(kind, key, root=None):
         if confirmed: overall['confidence'] = 'high'
         elif all(r['basis'] and r['basis'].startswith('herc') for r in diffs): overall['reason'] += ' (Hercules differs from the other official sources; counts as a change until the maintainer says it is intended)'
     elif claims:
-        overall = {'change': 'differs', 'status': 'unconfirmed', 'confidence': 'low', 'reason': 'the uaRO wiki claims a change that the compared fields do not show (effect or text): see claims'}
+        stated = sum(len(claim_parts(c)['stated']) for c in claims)
+        overall = {'change': 'differs', 'status': 'confirmed', 'confidence': 'medium', 'reason': f'taken from the uaRO wiki ({stated} stated line(s)); the compared database fields do not show it, see "uaRO wiki states"'}
     elif rows:
         sure = any(r['status'] == 'confirmed' and r['change'] == 'same' for r in rows) or (ov_change and ov_change.get('change') == 'same')
         known = [r for r in rows if r['change'] != 'unknown']
@@ -351,7 +369,7 @@ def judge(kind, key, root=None):
                    'confidence': 'high' if sure else ('medium' if known and all(r['confidence'] == 'high' for r in known) else 'low'),
                    'reason': 'compared fields match' + ('' if sure else '; uaRO assumed equal to the Hercules baseline (no uaRO-side evidence)') + '; item/skill effects and scripts are not compared field by field'}
     return {'kind': kind, 'id': t['id'], 'name': t['name'], 'era': era, 'uaro_baseline': base if era else None, 'voting': voters, 'context': context,
-            'fields': rows, 'claims': [{'page': c['page'], 'line': c['line'], 'original': c['original'], 'uaro': c['uaro']} for c in claims],
+            'fields': rows, 'claims': [{'page': c['page'], 'line': c['line'], 'original': c['original'], 'uaro': c['uaro']} for c in claims], 'parts': [claim_parts(c) for c in claims], 'text': text,
             'overall': overall, 'notes': notes, 'other_ids': t['extra'].get('other_ids', [])}
 
 # ---------------------------------------------------------------- output
@@ -367,8 +385,12 @@ def lines(v):
         for r in v['fields']:
             src = f"agree: {', '.join(r['official_agree'])}" + ('; disagree: ' + ', '.join(f'{k}={x}' for k, x in r['official_disagree'].items()) if r['official_disagree'] else '')
             out.append(f"  {r['field']:9} {str(r['official'] if r['official'] is not None else '-')[:22]:22} {str(r['uaro'] if r['uaro'] is not None else '-')[:22]:22} {r['change']:8} {r['status']:12} {r['confidence']:7} {r['basis'] or '-'} | {src}")
-    for c in v['claims']:
-        out.append(f"  wiki claim ({c['page']}:{c['line']}): original: {c['original'][:110].replace(chr(10), ' / ')}  ->  uaRO: {c['uaro'][:140].replace(chr(10), ' / ')}")
+    for p in v['parts']:
+        out.append(f"  uaRO wiki states ({p['page']}:{p['line']}, taken at its word; separate from the database layers):")
+        out += [f'    + {l}' for l in p['stated']] + [f'    - {l}  (in the wiki Original, no longer listed)' for l in p['dropped']] + ([f"    = {p['unchanged']} line(s) unchanged"] if p['unchanged'] else [])
+    if v['parts'] and v['text']:
+        out.append('  what the other layers say in words (not compared line by line):')
+        out += [f'    {k}: {x[:220]}' for k, x in v['text'].items()]
     out += [f'  note: {n}' for n in v['notes']]
     out.append('  Nothing here is authoritative: the tools cannot see iRO or uaRO. "unconfirmed" means no uaRO-side evidence yet (screenshot, patch note); ask the maintainer.')
     return out
