@@ -143,6 +143,12 @@ def load_skill(key):
     srcs = {k: ({f: (None if v is None else str(v)) for f, v in d[i].items()} if i in d else None) for k, d in data.items()}
     for m in ('pre-re', 're'):
         srcs[f'rms {m}'] = rms.load('skill', m, i)
+    for rec in srcs.values():   # the databases pad per-level lists past the skill's max level; drop the padding
+        if rec and str(rec.get('MaxLevel') or '').isdigit():
+            for f in ('Range', 'SP', 'CastTime', 'AfterCast', 'CoolDown'):
+                v = rec.get(f)
+                if v and ',' in v:
+                    vals = v.split(',')[:int(rec['MaxLevel'])]; rec[f] = vals[0] if len(set(vals)) == 1 else ','.join(vals)
     name = next((v['Name'] for v in srcs.values() if v and v.get('Name')), None)
     const = next((v['Const'] for v in srcs.values() if v and v.get('Const')), None)
     return {'id': str(i), 'name': f'{name} ({const})' if const else name, 'sources': srcs, 'extra': {'const': const}}
