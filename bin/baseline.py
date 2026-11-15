@@ -215,21 +215,20 @@ def claims_for(kind, tid, names, root=None):
 CLAIM_PATTERNS = {'item': {'Level': r'^Required Level (\d+)', 'Atk': r'^ATK (\d+)\s*$', 'Def': r'^DEF (\d+)\s*$', 'Weight': r'^Weight (\d+)\s*$', 'Slots': r'^(?:(\d) slots?|(No) slots)\s*$'},
                   'mob': {'Hp': r'^HP ([\d,]+)\s*$', 'Level': r'^Level (\d+)\s*$'}}
 
-def drop_claims(text, names=None):
-    """'Healing Staff (1625): 0.35%' and 'Yggdrasil Leaf: drop removed' lines -> {'Drop:<id>': '0.35%'}. A line without an id takes it from `names` ({name: id})."""
-    out, ids = {}, ({} if isinstance(names, str) else dict(names or {}))
-    if isinstance(names, str):   # the Original column: learn name -> id from its lines
-        ids = {m.group(1): m.group(2) for l in names.split('\n') for m in [re.match(r'^(.+?)\s*\((\d+)\):', l.strip())] if m}
+def drop_claims(text):
+    """'Healing Staff `1625`: 0.35% (was 0.50%)' and 'Yggdrasil Leaf `610`: drop removed' lines -> {'Drop:<id>': '0.35%'}. A line without an id is skipped."""
+    out = {}
     for line in (text or '').split('\n'):
-        m = re.match(r'^(.+?)\s*(?:\((\d+)\))?:\s*(?:([\d.]+)%|(drop removed))\s*$', line.strip())
-        iid = m and (m.group(2) or ids.get(m.group(1)))
-        if iid: out[f'Drop:{iid}'] = (m.group(3) + '%') if m.group(3) else '0%'
+        line = re.sub(r'\s*\(was[^)]*\)\s*$', '', line.strip())   # "(was 0.50%)" is not read
+        m = re.match(r'^(.+?)\s*(?:\((\d+)\)|\s(\d{3,6}))?:\s*(?:([\d.]+)%|(drop removed|removed))\s*$', line)
+        iid = m and (m.group(2) or m.group(3))
+        if iid: out[f'Drop:{iid}'] = (m.group(4) + '%') if m.group(4) else '0%'
     return out
 
-def claim_values(kind, text, ref_text=None):
+def claim_values(kind, text):
     """Structured values the wiki's free text states outright on a line of its own ("Required Level 85", "HP 12,500,000"): {field: value}. Nothing is guessed from sentences."""
     out = {}
-    if kind == 'mob': out.update(drop_claims(text, ref_text))
+    if kind == 'mob': out.update(drop_claims(text))
     for f, pat in CLAIM_PATTERNS.get(kind, {}).items():
         m = re.search(pat, text or '', re.M)
         if m: out[f] = '0' if 'No' in m.groups() else next(g for g in m.groups() if g).replace(',', '')
@@ -250,16 +249,9 @@ def claim_skill_ids(root=None):
             if sq(v.get('Name') or '') in names or sq(v.get('Const') or '') in names: ids.add(i)
     return sorted(ids)
 
-def _line_key(l): return re.sub(r'[^a-z0-9%+.]', '', l.lower())
-
 def claim_parts(c):
-    """The wiki's own words, split by line: what uaRO states that the Original column does not have ('stated'), what the Original had that uaRO no longer lists
-    ('dropped'), and how many lines are the same. Taken at the wiki's word; kept apart from the database layers, never merged into their values."""
-    orig = [l for l in c['original'].split('\n') if l.strip() and l.strip() != '–']
-    new = [l for l in c['uaro'].split('\n') if l.strip()]
-    ok, nk = {_line_key(l) for l in orig}, {_line_key(l) for l in new}
-    return {'page': c['page'], 'line': c['line'], 'stated': [l for l in new if _line_key(l) not in ok], 'dropped': [l for l in orig if _line_key(l) not in nk],
-            'unchanged': sum(1 for l in new if _line_key(l) in ok)}
+    """The wiki's own words for one row, line by line, taken at its word. Kept apart from the database layers and never merged into their values."""
+    return {'page': c['page'], 'line': c['line'], 'stated': [l for l in c['uaro'].split('\n') if l.strip()]}
 
 # ---------------------------------------------------------------- judging
 
@@ -303,7 +295,7 @@ def judge(kind, key, root=None):
     ov_fields, ov_change = best_overrides(kind, t['id'], root)
     claims = claims_for(kind, t['id'], [t['name'], t['extra'].get('plain'), t['extra'].get('const')], root)
     for c in claims:   # a value the wiki states for uaRO counts as the weakest override (unconfirmed)
-        for f, v in claim_values(kind, c['uaro'], c['original']).items(): ov_fields.setdefault(f, (v, {'source': {'type': 'wiki', 'ref': f"{c['page']}:{c['line']}"}}))
+        for f, v in claim_values(kind, c['uaro']).items(): ov_fields.setdefault(f, (v, {'source': {'type': 'wiki', 'ref': f"{c['page']}:{c['line']}"}}))
     base = 'herc' if kind == 'mechanic' else f'herc {ERA_MODE.get(era, "pre-re")}'
     rows, notes = [], []
     extra = sorted({f for r in srcs.values() if r for f in r if f.startswith(('Drop:', 'MvpDrop:'))} | {f for f in ov_fields if f.startswith(('Drop:', 'MvpDrop:'))})
@@ -327,10 +319,6 @@ def judge(kind, key, root=None):
             conf = off['confidence']
         rows.append({'field': f, 'official': off['value'] if off else None, 'official_agree': off['agree'] if off else [], 'official_disagree': off['disagree'] if off else {},
                      'uaro': uval, 'basis': basis, 'change': change, 'status': status, 'confidence': conf})
-    for c in claims:   # does the wiki's "Original" column match what the official sources say?
-        for f, v in claim_values(kind, c['original']).items():
-            o = next((r for r in rows if r['field'] == f and r['official'] is not None), None)
-            if o and norm(o['official']) != norm(v): notes.append(f"{c['page']}:{c['line']}: the wiki's Original says {f.replace('Drop:', 'drop of item ')} {v}, but the official sources say {o['official']} ({', '.join(o['official_agree'])}).")
     # existence and mode-sensitivity notes
     if era == 'renewal-only': notes.append('Renewal-only content: compared with its renewal version (uaRO added it on top of the pre-renewal base).')
     if era == 'pre-re':
@@ -369,7 +357,7 @@ def judge(kind, key, root=None):
                    'confidence': 'high' if sure else ('medium' if known and all(r['confidence'] == 'high' for r in known) else 'low'),
                    'reason': 'compared fields match' + ('' if sure else '; uaRO assumed equal to the Hercules baseline (no uaRO-side evidence)') + '; item/skill effects and scripts are not compared field by field'}
     return {'kind': kind, 'id': t['id'], 'name': t['name'], 'era': era, 'uaro_baseline': base if era else None, 'voting': voters, 'context': context,
-            'fields': rows, 'claims': [{'page': c['page'], 'line': c['line'], 'original': c['original'], 'uaro': c['uaro']} for c in claims], 'parts': [claim_parts(c) for c in claims], 'text': text,
+            'fields': rows, 'claims': [{'page': c['page'], 'line': c['line'], 'uaro': c['uaro']} for c in claims], 'parts': [claim_parts(c) for c in claims], 'text': text,
             'overall': overall, 'notes': notes, 'other_ids': t['extra'].get('other_ids', [])}
 
 # ---------------------------------------------------------------- output
@@ -387,7 +375,7 @@ def lines(v):
             out.append(f"  {r['field']:9} {str(r['official'] if r['official'] is not None else '-')[:22]:22} {str(r['uaro'] if r['uaro'] is not None else '-')[:22]:22} {r['change']:8} {r['status']:12} {r['confidence']:7} {r['basis'] or '-'} | {src}")
     for p in v['parts']:
         out.append(f"  uaRO wiki states ({p['page']}:{p['line']}, taken at its word; separate from the database layers):")
-        out += [f'    + {l}' for l in p['stated']] + [f'    - {l}  (in the wiki Original, no longer listed)' for l in p['dropped']] + ([f"    = {p['unchanged']} line(s) unchanged"] if p['unchanged'] else [])
+        out += [f'    {l}' for l in p['stated']]
     if v['parts'] and v['text']:
         out.append('  what the other layers say in words (not compared line by line):')
         out += [f'    {k}: {x[:220]}' for k, x in v['text'].items()]
