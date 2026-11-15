@@ -37,7 +37,7 @@ An agent starts cold, so it can't rely on this conversation:
 
 ## Start of every session: are the sources current?
 
-Run `GAME_DATA=/Users/jax/Projects/game-data-tools python3 bin/check_sources.py` (a SessionStart hook in this repo's `.claude/settings.json` does it when a session opens here; sessions started in other repos must run it themselves before cross-repo or data work). It compares the Hercules `stable` clone, the rAthena `master` clone and the ROenglishRE client file with their remote tips. If anything is behind, run it with `--update`, then re-run the `baseline.py --claims` sweeps and compare with the last run (verdicts depend on these commits); say in your report which commits you used. Offline or rate limited: carry on with the snapshot and say so. RMS and the iRO wiki have no version: pages are saved per request, `fetch_rms_data.py --refresh` re-saves one.
+Run `GAME_DATA=/Users/jax/Projects/game-data-tools python3 bin/check_sources.py` (a global SessionStart hook in `~/.claude/settings.json` runs it when any session opens; if it did not run, run it before cross-repo or data work). It compares the Hercules `stable` clone, the rAthena `master` clone and the ROenglishRE client file with their remote tips. If anything is behind, run it with `--update`, then re-run the `baseline.py --claims` sweeps and compare with the last run (verdicts depend on these commits); say in your report which commits you used. Offline or rate limited: carry on with the snapshot and say so. RMS and the iRO wiki have no version: pages are saved per request, `fetch_rms_data.py --refresh` re-saves one.
 
 ## Baseline: official vs uaRO
 
