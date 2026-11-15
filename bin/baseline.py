@@ -221,9 +221,10 @@ def drop_claims(text, names=None):
     if isinstance(names, str):   # the Original column: learn name -> id from its lines
         ids = {m.group(1): m.group(2) for l in names.split('\n') for m in [re.match(r'^(.+?)\s*\((\d+)\):', l.strip())] if m}
     for line in (text or '').split('\n'):
-        m = re.match(r'^(.+?)\s*(?:\((\d+)\))?:\s*(?:([\d.]+)%|(drop removed))\s*$', line.strip())
-        iid = m and (m.group(2) or ids.get(m.group(1)))
-        if iid: out[f'Drop:{iid}'] = (m.group(3) + '%') if m.group(3) else '0%'
+        line = re.sub(r'\s*\(was[^)]*\)\s*$', '', line.strip())   # "(was 0.50%)": the wiki's own Original, ignored
+        m = re.match(r'^(.+?)\s*(?:\((\d+)\)|\s(\d{3,6}))?:\s*(?:([\d.]+)%|(drop removed|removed))\s*$', line)
+        iid = m and (m.group(2) or m.group(3) or ids.get(m.group(1)))
+        if iid: out[f'Drop:{iid}'] = (m.group(4) + '%') if m.group(4) else '0%'
     return out
 
 def claim_values(kind, text, ref_text=None):

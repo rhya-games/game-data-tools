@@ -157,7 +157,20 @@ TABLE = '''# Item Changes
 | Elven Bow | 1746 (unslotted)<br>35656 ([1]) | ATK 160 | ATK 160<br>Bonus |
 '''
 
+NEW_TABLE = '''| Monster | ID | uaRO Changes |
+|-|-|-|
+| Evil Druid | `1117`{ .copy } | Yggdrasil Leaf `610`{ .copy }: drop removed (was 10%)<br>Miracle Bandage `23256`{ .copy }: 0.5% |
+| Anubis | `1098`{ .copy } | Healing Staff `1625`{ .copy }: 0.35% (was 0.50%)<br>Hermode Cap [1] `5481`{ .copy }: 15% |
+'''
+
 class Claims(unittest.TestCase):
+    def test_new_layout_without_an_original_column(self):
+        c = import_wiki_changes.parse('monster-changes.md', 'mob', NEW_TABLE)
+        self.assertEqual([(x['id'], x['original']) for x in c], [(1117, ''), (1098, '')])
+        self.assertEqual(baseline.claim_values('mob', c[0]['uaro']), {'Drop:610': '0%', 'Drop:23256': '0.5%'})
+        self.assertEqual(baseline.claim_values('mob', c[1]['uaro']), {'Drop:1625': '0.35%', 'Drop:5481': '15%'})
+        self.assertEqual(baseline.claim_parts(c[0])['dropped'], [])
+
     def test_rows_become_claims_with_ids(self):
         c = import_wiki_changes.parse('item-changes.md', 'item', TABLE)
         self.assertEqual([(x['name'], x['ids'], x['line']) for x in c], [('Alca Bringer', [1191], 5), ('Elven Bow', [1746, 35656], 6)])
