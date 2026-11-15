@@ -8,6 +8,7 @@ Nothing here contains game data. The databases are cloned and the pages are save
 
 | Tool | Use |
 |---|---|
+| `bin/baseline.py item\|mob\|skill\|mechanic <key>` | Does uaRO differ from official? A per-field verdict with status (confirmed / unconfirmed / unknown), confidence and which sources agree or disagree. `--claims` runs it for every change the uaRO wiki claims, `override` records maintainer evidence, `--coverage` shows what each layer holds. Design: `design/baseline.md` |
 | `bin/compare_item.py <id or name>` | Compare an item across the databases, a saved page, the client item file and your docs |
 | `bin/compare_mob.py <id or name>` | Compare a monster the same way |
 | `bin/compare_skill.py <constant, name or id>` | Compare a skill and show which class learns it and whether it is a quest skill (`--quest` lists them all) |
@@ -29,6 +30,9 @@ Nothing here contains game data. The databases are cloned and the pages are save
 | `bin/sprite_clean.py` | Clean viewlist sprites and item icons: restore the white the source stored as transparent, per-sprite exceptions in `data/sprite-fixes.json`; `--grid ID` shows a sprite with pixel coordinates, `--sheet IDS` a before/after sheet |
 | `bin/repo_changes.py` | Report what changed in uaro-docs, uaro-loot-sheet and this repo since the last baseline, the follow-ups each change implies, and ids with no picture (`--ack` moves the baseline) |
 | `bin/backup_collection.py` | Back up `images/` and `notes/` into a verified, timestamped archive (keeps the newest 10; `--also` copies elsewhere) |
+| `bin/check_sources.py` | Check the Hercules, rAthena and client item file clones against their remote tips (`--update` fast-forwards them and rebuilds the item index). Runs at every session start through a hook in `~/.claude/settings.json` |
+| `bin/fetch_rms_data.py item\|mob\|skill <ids>` | Save RateMyServer item, monster and skill pages (pre-re and renewal) for the baseline; `--claims` fetches everything the wiki claims a change for |
+| `bin/import_wiki_changes.py --wiki <docs folder>` | Read the wiki's Changes pages into `data/uaro-claims.jsonl` (what the wiki says uaRO changed) |
 | `bin/quests.py <id or title>` | Look up a quest: client text, kill targets, NPCs, the items it asks for and gives (`--item`, `--mob`, `--stats`) |
 | `bin/build_quests.py` | Build the quest index from the client quest list, the emulator quest databases and NPC scripts |
 | `bin/import_wiki_quests.py --wiki <docs folder>` | Add NPC, location, level range and rewards from the uaRO wiki to `data/uaro-quests.json` (`--dry-run` to preview, `--overwrite` to take the wiki's values) |
@@ -36,7 +40,16 @@ Nothing here contains game data. The databases are cloned and the pages are save
 | `bin/fetch_iteminfo.sh` | Download the client item file (variant and version selectable) |
 | `bin/fetch_sprites.sh` | Save all the ai4rei sprite list pages |
 
-The compare tools search a `docs/` folder for mentions of the thing you looked up. Run them from the repo you are documenting, or set `DOCS_DIR`; the tools say so when the folder is missing. The closing "Precedence" line names which source wins when they disagree. Set `PRECEDENCE` to your own order, or to an empty string to hide it.
+The compare tools search a `docs/` folder for mentions of the thing you looked up. Run them from the repo you are documenting, or set `DOCS_DIR`; the tools say so when the folder is missing. Each compare tool ends with the baseline verdict (see below) and a closing "Precedence" line with two orders: what counts as official, and what counts as uaRO's own value. Set `PRECEDENCE` to your own text, or to an empty string to hide it.
+
+## The baseline: official vs uaRO
+
+`design/baseline.md` is the design note. In short, four layers are stored or indexed per item, skill, monster and mechanic: official iRO (client text, iRO wiki, RateMyServer, pre-re and re), rAthena, Hercules, and uaRO (maintainer overrides in `data/uaro-overrides.jsonl`, the wiki's claims in `data/uaro-claims.jsonl`, then Hercules pre-re as the baseline). `bin/baseline.py` compares them and says, per field, whether uaRO differs from official, whether that is confirmed, how confident the official side is and which sources agree. Pre-renewal things are compared with their pre-renewal version, renewal-only things with the renewal version. A Hercules/official gap counts as a change but stays unconfirmed until the maintainer says it is intended.
+
+```bash
+GAME_DATA=~/Projects/game-data-tools python3 bin/baseline.py item 1191
+GAME_DATA=~/Projects/game-data-tools python3 bin/baseline.py --claims mob     # every monster change the wiki claims
+```
 
 ## Setup
 
@@ -72,7 +85,7 @@ The tests use small inline fixtures (a fake `curl` stands in for the network) an
 
 ## Notes on the data
 
-- Emulator values are the official values. They show nothing about what a private server changed, so check those against your server's own patch notes.
+- Emulator values are the official values. They show nothing about what a private server changed, so check those against your server's own patch notes. `bin/baseline.py` does that comparison once, for every project.
 - The client item file follows the current client, which is usually renewal values. A difference from the pre-renewal database is expected for items renewal changed.
 - Emulator weights are divided by 10 to match in-game units. A missing sell price is shown as the buy price divided by 2.
 - Saved pages are never modified. Keep your own notes about a page in `notes/`, which is also ignored by git.

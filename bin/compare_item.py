@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare one item across every source and flag disagreements.
   compare_item.py 1201 | compare_item.py "Knife"      (run from a repo with a docs/ folder, or set DOCS_DIR)
-Sources: Hercules pre-re/re, rAthena pre-re/re, saved db.irowiki.org page, client iteminfo (index/iteminfo.jsonl; stats read from its description text), project docs + patch notes.
+Ends with the baseline verdict (baseline.py). Sources: Hercules pre-re/re, rAthena pre-re/re, saved db.irowiki.org page, client iteminfo (index/iteminfo.jsonl; stats read from its description text), project docs + patch notes.
 Emulator weights are shown divided by 10 (in-game units). Missing Sell = Buy // 2.
 """
 import glob, json, os, re, sys
@@ -130,5 +130,7 @@ if __name__ == '__main__':
     import renewal_items  # uaRO rates and chance-to-drop effects, when bin/renewal_items.py has been run
     recs = renewal_items.find_records(iid or key)
     if recs: print('\n== renewal areas on uaRO (1x official -> uaRO rate)'); renewal_items.stale_note() and print(renewal_items.stale_note()); [print('\n'.join(renewal_items.record_lines(r))) for r in recs]
+    import baseline  # per-field verdict: does uaRO differ from official, status, confidence, sources (docs/baseline.md)
+    if iid: baseline.print_verdict('item', iid)
     p = common.precedence_note()
     if p: print('\n' + p)
