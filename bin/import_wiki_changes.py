@@ -37,11 +37,12 @@ def parse(page, kind, text):
     for n, section, head, cells in rows(text):
         if len(cells) != len(head): continue
         h = [x.lower() for x in head]
-        if 'uaro changes' not in h: continue
+        col = 'uaro changes' if 'uaro changes' in h else 'description' if kind == 'item' and 'description' in h else None   # item-changes.md holds the uaRO text under Description
+        if col is None: continue
         idc = next((i for i, x in enumerate(h) if x in ('item id', 'id')), None)
         ids = [int(x) for x in re.findall(r'(?<![\d\[])\d{3,6}(?![\d%])', re.sub(r'\[\d\]', '', cells[idc]))] if idc is not None else []
         out.append({'kind': kind, 'id': ids[0] if ids else None, 'ids': ids, 'name': clean(cells[0]).split('\n')[0], 'section': section,
-                    'uaro': clean(cells[h.index('uaro changes')]), 'page': page, 'line': n})
+                    'uaro': clean(cells[h.index(col)]), 'page': page, 'line': n})
     return out
 
 def main():
@@ -52,7 +53,9 @@ def main():
     for page, kind in PAGES.items():
         f = wiki / page
         if not f.exists(): print(f'warning: {f} not found, skipped', file=sys.stderr); continue
-        claims += parse(page, kind, f.read_text(encoding='utf-8'))
+        found = parse(page, kind, f.read_text(encoding='utf-8'))
+        if not found: sys.exit(f'error: no claims read from {f} (did its table headers change?); nothing written')
+        claims += found
     for c in claims: c['wiki_commit'] = commit
     by = {}
     for c in claims: by[c['kind']] = by.get(c['kind'], 0) + 1
