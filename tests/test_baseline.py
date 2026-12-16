@@ -159,6 +159,20 @@ NEW_TABLE = '''| Monster | ID | uaRO Changes |
 '''
 
 class Claims(unittest.TestCase):
+    def test_item_page_description_column_is_the_uaro_text(self):
+        t = '| Card | Item ID | Description |\n|-|-|-|\n| Poring Card | `4001`{ .copy } | LUK +2<br>Perfect Dodge +1 |\n'
+        c = import_wiki_changes.parse('item-changes.md', 'item', t)
+        self.assertEqual([(x['id'], x['uaro']) for x in c], [(4001, 'LUK +2\nPerfect Dodge +1')])
+        self.assertEqual(import_wiki_changes.parse('monster-changes.md', 'mob', t), [])   # only the item page uses that header
+
+    def test_a_page_that_reads_as_empty_stops_the_import(self):
+        d = tempfile.mkdtemp()
+        with open(f'{d}/item-changes.md', 'w') as f: f.write('| Item | Item ID | Notes |\n|-|-|-|\n| X | 501 | y |\n')
+        old = sys.argv; sys.argv = ['x', '--wiki', d, '--dry-run']
+        try:
+            with self.assertRaises(SystemExit): import_wiki_changes.main()
+        finally: sys.argv = old
+
     def test_new_layout_without_an_original_column(self):
         c = import_wiki_changes.parse('monster-changes.md', 'mob', NEW_TABLE)
         self.assertEqual([x['id'] for x in c], [1117, 1098]); self.assertNotIn('original', c[0])
